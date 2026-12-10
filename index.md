@@ -27,8 +27,12 @@ The mission of the DNS Abuse SIG is to aid incident responders and security team
 
 The primary publication of the group is the DNS Abuse Techniques Matrix:
 
- - <a href="DNS-Abuse-Techniques-Matrix_v1.3.pdf">DNS-Abuse-Techniques-Matrix_v1.3.pdf</a> - released version
- - <a href="DNS-Abuse-Techniques-Matrix_v1-latest.pdf">DNS-Abuse-Techniques-Matrix_v1-latest.pdf</a> - latest working copy
+ - <a href="DNS-Abuse-Techniques-Matrix_v1.3.pdf">Version 1.3 (PDF)</a> - latest numbered release.
+ - <a href="DNS-Abuse-Techniques-Matrix_v1-latest.pdf">Latest working copy (PDF)</a> - includes approved changes since the numbered release.
+ - <a href="DNS-Abuse-Techniques-Matrix_v1.1.pdf">Version 1.1 (PDF)</a> - earlier English release.
+ - <a href="DNS-Abuse-Techniques-Matrix_v1.1-ja.pdf">Version 1.1 in Japanese (PDF)</a> - translation of the earlier release.
+
+The latest working copy is generated from the Matrix source after changes are reviewed and merged. Numbered releases remain unchanged.
 
 The advice currently takes the form of a matrix indicating whether a specific stakeholder can directly help with a specific technique. By “help”, we mean whether the stakeholder is in a position to detect, mitigate, or prevent the abuse technique. We have organized this information under three tables covering these incident response actions. For example, during an incident involving DNS cache poisoning, the team can go to the mitigation tab and look at the row for DNS cache poisoning, to find which stakeholders they might be able to contact to help mitigate the incident.
 
@@ -39,12 +43,6 @@ Thanks is given in the document, which is the result of collaboration between ma
 A version has been produced by JPCERT/CC in HTML form, hosted on GitHub:
 
  - <a href="https://firstdotorg.github.io/dns-abuse-sig/">https://firstdotorg.github.io/dns-abuse-sig/</a>
-
-### Japanese Translation
-
-We have a Japanese version of v1.1 of the document available here:
-
- -  <a href="DNS-Abuse-Techniques-Matrix_v1.1-ja.pdf">DNS-Abuse-Techniques-Matrix_v1.1-ja.pdf</a>
 
 ### Uses of The DNS Abuse Techniques Matrix
 

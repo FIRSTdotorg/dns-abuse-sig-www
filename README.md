@@ -14,7 +14,7 @@ This repo holds the source content and publishing tooling for the [FIRST](https:
 | [`stakeholder-advice/`](stakeholder-advice/) | Per-technique advice documents (one Markdown file per abuse technique) plus an index. |
 | [`matrix/`](matrix/) | Canonical Markdown and CSV content, assets, DOCX layout template and PDF build pipeline. See [`matrix/README.md`](matrix/README.md). |
 | [`DNS-Abuse-Techniques-Matrix_v1.3.pdf`](DNS-Abuse-Techniques-Matrix_v1.3.pdf) | Current released Matrix snapshot. |
-| [`DNS-Abuse-Techniques-Matrix_v1-latest.pdf`](DNS-Abuse-Techniques-Matrix_v1-latest.pdf) | Rolling working copy. Actions proposes updates through draft PRs. |
+| [`DNS-Abuse-Techniques-Matrix_v1-latest.pdf`](DNS-Abuse-Techniques-Matrix_v1-latest.pdf) | Rolling working copy, built from the approved Matrix source after merge. It may contain changes made since v1.3. |
 | [`DNS-Abuse-Techniques-Matrix_v1.1.pdf`](DNS-Abuse-Techniques-Matrix_v1.1.pdf) / [`*-ja.pdf`](DNS-Abuse-Techniques-Matrix_v1.1-ja.pdf) | Prior version and Japanese translation of v1.1. |
 | [`Makefile`](Makefile) | Build targets for the Matrix pipeline. |
 | [`AGENTS.md`](AGENTS.md) | Instructions for automated/agentic edits to the Matrix pipeline. |
@@ -43,11 +43,13 @@ Markdown references shared definitions with `{{technique:id}}`, `{{stakeholder:i
 
 ## Building the Matrix PDF
 
-The v1.3 PDF is the design reference. The current source revision fits the original 22-page layout and includes later approved definition edits, so its text is not identical to the older export. The build fills a temporary report DOCX from Markdown, CSV and assets, then exports it with LibreOffice. The filled report DOCX is a build output, never canonical source. Legitimate content growth can change the page count; the CI check has no fixed 22-page limit and expects portrait narrative pages, landscape matrix pages and portrait closing pages. PDF proposals still need independent review.
+The [v1.3 PDF](DNS-Abuse-Techniques-Matrix_v1.3.pdf) is the latest numbered release and the design reference. The [rolling PDF](DNS-Abuse-Techniques-Matrix_v1-latest.pdf) includes later approved source changes but is not a new numbered release. The [English v1.1 PDF](DNS-Abuse-Techniques-Matrix_v1.1.pdf) and [Japanese v1.1 translation](DNS-Abuse-Techniques-Matrix_v1.1-ja.pdf) are historical snapshots. The [HTML Matrix](https://firstdotorg.github.io/dns-abuse-sig/) is maintained separately by JPCERT/CC.
 
-`make pdf` builds from Markdown and CSV using the DOCX layout template. `make pdf-check` checks source paragraph, URL and colored capability-symbol coverage in the PDF, then reviews page regions, text bounds and footers. It does not compare the filled DOCX body with template body text. `make pdf-test` checks Markdown and CSV source sensitivity and deterministic output. The generator is checked on Linux CI. Every proposal requires layout review before publication. The historical Pandoc/Typst target creates a separate draft. See [`matrix/README.md`](matrix/README.md) for setup and review requirements.
+The current source revision fits the original 22-page layout and includes later approved definition edits, so its text is not identical to the older export. The build fills a temporary report DOCX from Markdown, CSV and assets, then exports it with LibreOffice. The filled report DOCX is a build output, never canonical source. Legitimate content growth can change the page count; the CI check has no fixed 22-page limit and expects portrait narrative pages, landscape matrix pages and portrait closing pages. Review the PDF and page previews independently in the source pull request.
 
-The workflow builds and checks pull requests without write permissions. A successful default-branch build may open a separate draft PR for the latest PDF and its provenance JSON. It does not push to the default branch or merge. All repository changes, including generated PDFs, require pull requests. Merges happen on GitHub.
+`make pdf` builds from Markdown and CSV using the DOCX layout template. `make pdf-check` checks source paragraph, URL and colored capability-symbol coverage in the PDF, then reviews page regions, text bounds and footers. It does not compare the filled DOCX body with template body text. `make pdf-test` checks Markdown and CSV source sensitivity and deterministic output. The generator is checked on Linux CI. Each source pull request requires layout review before merge. The historical Pandoc/Typst target creates a separate draft. See [`matrix/README.md`](matrix/README.md) for setup and review requirements.
+
+The workflow builds and checks pull requests without write permissions and provides the PDF and page previews for review. After the source PR is merged, a successful default-branch build commits the rolling PDF and its provenance JSON automatically. Numbered releases remain unchanged. Publication needs Actions contents write permission and compatible branch rules. A failed publication is reported by the workflow.
 
 ## Contributing
 
