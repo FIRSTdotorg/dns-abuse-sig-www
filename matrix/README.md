@@ -6,7 +6,7 @@ Markdown files in [`content/`](content/) and CSV files in [`data/`](data/) are t
 
 Shared terms and action definitions belong in the CSV files. Markdown uses `{{technique:id}}`, `{{stakeholder:id}}` and `{{action:id|displayLabel}}` includes for repeated definitions. Keep narrative extras such as Law Enforcement and the hosting aside in Markdown. `report.json` and every asset used by the report are build inputs.
 
-The original v1.3 PDF is a design reference. The current source revision fits the original 22-page layout and includes later approved definition edits, so its text is not identical to the older export. Preserve the intended design, including portrait text pages, landscape matrices, fonts, symbols, colours, links, headers and footers. Legitimate content growth can change the page count; CI has no fixed 22-page limit and checks for portrait narrative pages, landscape matrix pages and portrait closing pages. Every PDF proposal still requires independent review.
+The original v1.3 PDF is a design reference. The current source revision fits the original 22-page layout and includes later approved definition edits, so its text is not identical to the older export. Preserve the intended design, including portrait text pages, landscape matrices, fonts, symbols, colours, links, headers and footers. Legitimate content growth can change the page count; CI has no fixed 22-page limit and checks for portrait narrative pages, landscape matrix pages and portrait closing pages. Review the PDF and page previews independently in each source pull request.
 
 ## Build and review
 
@@ -38,11 +38,11 @@ make pdf-test
 
 ## Workflow and publication status
 
-The Markdown/CSV generator is checked on Linux CI. Successful builds propose PDF updates through draft pull requests. Passing checks are not publication approval. Review every page independently. The current source revision fits the old pagination, but future content can grow the page count while retaining the three page regions.
+The Markdown/CSV generator is checked on Linux CI. Review every PDF page and preview independently in the source pull request. The current source revision fits the old pagination, but future content can grow the page count while retaining the three page regions.
 
-The GitHub Actions workflow builds and checks pull requests with read-only permissions, then uploads the PDF and review previews. A manual workflow run is limited to the default branch. A successful default-branch run may prepare a separate draft pull request with only the latest PDF and `matrix/pdf-build.json`. The bot branch is immutable and keyed by source commit. The workflow does not push to the default branch or merge its pull request. Repository administrators may need to enable the GitHub Actions setting that allows workflows to create pull requests.
+The GitHub Actions workflow builds and checks pull requests with read-only permissions, then uploads the PDF and review previews. A manual workflow run is limited to the default branch. After a successful default-branch build, Actions commits only the rolling PDF and `matrix/pdf-build.json` directly to the default branch. If the inputs have changed, the older run skips publication. Actions needs contents write permission and branch rules that permit the commit. Publication failures are reported in the workflow run.
 
-All repository changes, including generated PDF updates, go through pull requests. Merge on GitHub. Do not merge locally or push directly to the default branch. Numbered PDFs are immutable release snapshots; create a new snapshot only when a release is requested. Do not begin a v2 redesign without a separate request.
+Source changes go through pull requests. Merge on GitHub. Numbered PDFs are immutable release snapshots; create a new snapshot only when a release is requested. Do not begin a v2 redesign without a separate request.
 
 ## Validation and historical draft
 

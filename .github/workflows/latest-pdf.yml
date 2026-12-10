@@ -37,7 +37,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: matrix-pdf-${{ github.ref }}
+  group: matrix-pdf-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -47,6 +47,8 @@ jobs:
       github.event_name != 'workflow_dispatch' ||
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
+    outputs:
+      artifact_name: ${{ steps.artifact.outputs.name }}
     permissions:
       contents: read
     steps:
@@ -90,11 +92,16 @@ jobs:
       - name: Test that Markdown and CSV edits reach the PDF
         run: make pdf-test
 
+      - name: Record build artifact name
+        id: artifact
+        if: always()
+        run: echo "name=matrix-pdf-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
       - name: Upload PDF and review files
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: matrix-pdf-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ steps.artifact.outputs.name }}
           path: |
             build/matrix/DNS-Abuse-Techniques-Matrix.pdf
             build/matrix/DNS-Abuse-Techniques-Matrix.build.json
@@ -102,7 +109,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  publish-pr:
+  publish:
     needs: build
     if: >-
       needs.build.result == 'success' &&
@@ -111,87 +118,53 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-      pull-requests: write
     steps:
-      # This job runs only for trusted default-branch pushes or manual runs on
-      # the default branch. It does not check out or execute source scripts.
+      # Never execute repository scripts in this job with write permissions.
       - name: Check out default branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
 
-      - name: Download this run's build artifact
+      - name: Download checked build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: matrix-pdf-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ needs.build.outputs.artifact_name }}
           path: downloaded
 
-      - name: Open artifact update pull request
+      - name: Publish latest PDF and provenance
         env:
-          GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ github.sha }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_ATTEMPT: ${{ github.run_attempt }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          branch="codex/matrix-pdf-${SOURCE_SHA}"
-          artifact_name="matrix-pdf-${RUN_ID}-${RUN_ATTEMPT}"
-          run_url="https://github.com/${REPOSITORY}/actions/runs/${RUN_ID}"
-          pdf_source="downloaded/DNS-Abuse-Techniques-Matrix.pdf"
           pdf_target="DNS-Abuse-Techniques-Matrix_v1-latest.pdf"
           provenance_target="matrix/pdf-build.json"
+          test -s downloaded/DNS-Abuse-Techniques-Matrix.pdf
+          test -s downloaded/DNS-Abuse-Techniques-Matrix.build.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          test -s "$pdf_source"
-          if ! git diff --quiet "$SOURCE_SHA" HEAD -- matrix/content matrix/data matrix/assets matrix/templates matrix/report.json matrix/scripts matrix/tests matrix/requirements-pdf.txt matrix/schemas Makefile .github/workflows/latest-pdf.yml; then
-            echo "PDF inputs advanced; a newer source run must prepare the update."
-            exit 0
-          fi
-          if cmp -s "$pdf_source" "$pdf_target"; then
-            echo "Latest PDF is already current."
-            exit 0
-          fi
-
-          existing_pr="$(gh pr list --state all --head "$branch" --json url --jq '.[0].url // empty')"
-          if [[ -n "$existing_pr" ]]; then
-            echo "Reusing existing pull request: $existing_pr"
-            exit 0
-          fi
-
-          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null 2>&1; then
-            git fetch origin "$branch"
-            git switch --create "$branch" --track "origin/$branch"
-            cmp "$pdf_source" "$pdf_target"
-            cmp downloaded/DNS-Abuse-Techniques-Matrix.build.json "$provenance_target"
-            unexpected="$(git diff --name-only "$SOURCE_SHA" HEAD -- . ':!DNS-Abuse-Techniques-Matrix_v1-latest.pdf' ':!matrix/pdf-build.json')"
-            test -z "$unexpected"
-          else
-            git switch --create "$branch" "$SOURCE_SHA"
-            cp "$pdf_source" "$pdf_target"
+          # Retry if another commit reaches the branch during publication.
+          for attempt in 1 2 3; do
+            git fetch origin "$DEFAULT_BRANCH"
+            git reset --hard FETCH_HEAD
+            if ! git diff --quiet "$SOURCE_SHA" HEAD -- matrix/content matrix/data matrix/assets matrix/templates matrix/report.json matrix/scripts matrix/tests matrix/requirements-pdf.txt matrix/schemas Makefile .github/workflows/latest-pdf.yml; then
+              echo "PDF inputs changed since this build; a newer run will publish them."
+              exit 0
+            fi
+            cp downloaded/DNS-Abuse-Techniques-Matrix.pdf "$pdf_target"
             cp downloaded/DNS-Abuse-Techniques-Matrix.build.json "$provenance_target"
             git add -- "$pdf_target" "$provenance_target"
             if git diff --cached --quiet; then
-              echo "PDF and provenance are unchanged; no pull request is needed."
+              echo "Latest PDF and provenance are already current."
               exit 0
             fi
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Update generated DNS Abuse Matrix PDF"
-            git push origin "$branch"
-          fi
-
-          cat > "$RUNNER_TEMP/pr-body.md" <<EOF
-          Automated PDF update built from source commit ${SOURCE_SHA}.
-
-          Workflow artifact run: ${run_url}
-          Artifact name: ${artifact_name}
-
-          The PR stages only the latest PDF and its provenance JSON. This workflow does not merge the PR.
-          EOF
-          gh pr create --draft \
-            --base "$DEFAULT_BRANCH" \
-            --head "$branch" \
-            --title "Update generated DNS Abuse Matrix PDF" \
-            --body-file "$RUNNER_TEMP/pr-body.md"
+            if git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"; then
+              exit 0
+            fi
+            echo "Publish attempt $attempt failed; checking for a newer branch tip."
+          done
+          echo "::error::Could not publish the checked PDF. Check branch protection and Actions write permissions."
+          exit 1
